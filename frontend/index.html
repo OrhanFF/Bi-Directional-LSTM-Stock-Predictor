@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borsa Pro - AI Analiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f6f9fc 0%, #e9eff5 100%);
+            color: #2d3436;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Üst Başlık */
+        header { text-align: center; margin-bottom: 30px; }
+        h1 { font-weight: 800; letter-spacing: -1px; color: #2c3e50; margin: 0; font-size: 2.5rem; }
+        .subtitle { color: #7f8c8d; font-weight: 400; }
+
+        /* Arama Çubuğu */
+        .search-wrapper {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 50px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            transition: transform 0.2s;
+        }
+        .search-wrapper:hover { transform: scale(1.02); }
+        
+        input { border: none; outline: none; font-size: 1.1rem; font-weight: 600; color: #2c3e50; width: 150px; text-transform: uppercase; }
+        button {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white; border: none; padding: 12px 30px; border-radius: 30px;
+            font-weight: 600; cursor: pointer; box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        /* Grid Layout */
+        .dashboard {
+            display: none;
+            grid-template-columns: 350px 1fr;
+            grid-template-rows: auto auto;
+            gap: 25px;
+            width: 100%;
+            max-width: 1200px;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        h2 { font-size: 0.9rem; color: #95a5a6; text-transform: uppercase; letter-spacing: 1px; margin-top: 0; margin-bottom: 20px; font-weight: 700; }
+
+        /* Sol Kutu: AI Tahmini */
+        .prediction-card {
+            grid-row: span 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .price-block { margin-bottom: 20px; }
+        .price-label { font-size: 0.9rem; color: #7f8c8d; }
+        .price-value { font-size: 2.5rem; font-weight: 800; color: #2c3e50; letter-spacing: -1px; }
+        .change-badge {
+            display: inline-block; padding: 8px 16px; border-radius: 12px;
+            font-weight: 700; font-size: 0.95rem; width: fit-content;
+        }
+
+        /* Sağ Kutu: Detaylı Piyasa Verileri (Grid) */
+        .market-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+        }
+        .stat-item {
+            background: #f8f9fa; padding: 15px; border-radius: 16px;
+            transition: all 0.2s; border: 1px solid transparent;
+        }
+        .stat-item:hover { background: white; border-color: #e2e8f0; box-shadow: 0 5px 15px rgba(0,0,0,0.03); transform: translateY(-2px); }
+        .stat-title { display: block; font-size: 0.75rem; color: #95a5a6; font-weight: 600; margin-bottom: 5px; }
+        .stat-data { display: block; font-size: 1.1rem; font-weight: 700; color: #2d3436; }
+        
+        /* İkonlar için */
+        .stat-icon { margin-right: 5px; }
+
+        /* Alt Kutu: Grafik */
+        .chart-card {
+            grid-column: span 2;
+            height: 400px;
+            padding: 20px;
+        }
+
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #3498db; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; margin: auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Borsa Hisse Tahmini</h1>
+        <div class="subtitle">Yapay Zeka Destekli Finansal Öngörü</div>
+    </header>
+
+    <div class="search-wrapper">
+        <span style="font-size: 1.2rem;">🔎</span>
+        <input type="text" id="stockInput" placeholder="Sembol" value="TSLA">
+        <button onclick="analizBaslat()">ANALİZ ET</button>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <div class="card prediction-card" id="predCard">
+            <h2>AI Fiyat Tahmini (LSTM)</h2>
+            <div id="predContent">
+                <div class="loader"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Şirket Profili & Veriler</h2>
+                <span id="companyName" style="font-size: 0.8rem; background:#eee; padding:4px 10px; border-radius:10px; font-weight:600;">TSLA</span>
+            </div>
+            <div id="marketContent">
+                <div class="loader"></div>
+            </div>
+        </div>
+
+        <div class="card chart-card">
+            <canvas id="stockChart"></canvas>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const API_URL = "http://127.0.0.1:8080/predict";
+        let myChart = null;
+
+        async function analizBaslat() {
+            const dashboard = document.getElementById("dashboard");
+            const predContent = document.getElementById("predContent");
+            const marketContent = document.getElementById("marketContent");
+            const companyNameTag = document.getElementById("companyName");
+
+            dashboard.style.display = "grid";
+            predContent.innerHTML = `<div class="loader"></div>`;
+            marketContent.innerHTML = `<div class="loader"></div>`;
+
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+
+                if (data.error) {
+                    predContent.innerHTML = `<p style="color:red">${data.error}</p>`;
+                    marketContent.innerHTML = "";
+                    return;
+                }
+
+                // Verileri Hazırla
+                const last = parseFloat(data.last_price).toFixed(2);
+                const pred = parseFloat(data.predicted_price).toFixed(2);
+                const change = ((pred - last) / last) * 100;
+                const isUp = change >= 0;
+                const color = isUp ? "#00b894" : "#d63031";
+                const bg = isUp ? "rgba(0, 184, 148, 0.1)" : "rgba(214, 48, 49, 0.1)";
+                
+                // Ekstra Bilgiler (Server'dan gelen)
+                const info = data.extra_info;
+
+                // 1. SOL KUTU GÜNCELLEME
+                predContent.innerHTML = `
+                    <div class="price-block">
+                        <div class="price-label">Son Kapanış</div>
+                        <div class="price-value">$${last}</div>
+                    </div>
+                    <div class="price-block">
+                        <div class="price-label" style="color:${color}">AI Tahmini (Yarın)</div>
+                        <div class="price-value" style="color:${color}">$${pred}</div>
+                    </div>
+                    <div class="change-badge" style="background:${bg}; color:${color}">
+                        ${isUp ? '▲' : '▼'} %${Math.abs(change).toFixed(2)} Beklenti
+                    </div>
+                `;
+
+                // 2. SAĞ KUTU GÜNCELLEME (DETAYLAR)
+                companyNameTag.innerText = info.name;
+                marketContent.innerHTML = `
+                    <div class="market-grid">
+                        <div class="stat-item">
+                            <span class="stat-title">🏢 Sektör</span>
+                            <span class="stat-data" style="font-size:0.9rem">${info.sector}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-title">💰 Piyasa Değeri</span>
+                            <span class="stat-data">${info.market_cap}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-title">📊 F/K Oranı (P/E)</span>
+                            <span class="stat-data">${info.pe_ratio}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-title">📈 52H En Yüksek</span>
+                            <span class="stat-data">$${info.high_52}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-title">📉 52H En Düşük</span>
+                            <span class="stat-data">$${info.low_52}</span>
+                        </div>
+                         <div class="stat-item">
+                            <span class="stat-title">📦 Hacim</span>
+                            <span class="stat-data" style="font-size:0.9rem">${info.volume}</span>
+                        </div>
+                    </div>
+                    <div style="margin-top:15px; font-size:0.8rem; color:#b2bec3;">
+                        *Veriler: yFinance & AlphaVantage • Model: LSTM
+                    </div>
+                `;
+
+                // 3. GRAFİK GÜNCELLEME
+                renderChart(data.historical_dates, data.historical_prices, pred);
+
+            } catch (e) {
+                console.error(e);
+                predContent.innerHTML = "Bağlantı Hatası";
+            }
+        }
+
+        function renderChart(dates, prices, pred) {
+            const ctx = document.getElementById('stockChart').getContext('2d');
+            if(myChart) myChart.destroy();
+
+            const labels = [...dates, "AI Tahmin"];
+            const dataPts = [...prices, pred];
+            const colors = dataPts.map((_, i) => i === dataPts.length - 1 ? '#00b894' : '#0984e3');
+            
+            // Gradient
+            const gradient = ctx.createLinearGradient(0,0,0,400);
+            gradient.addColorStop(0, 'rgba(9, 132, 227, 0.2)');
+            gradient.addColorStop(1, 'rgba(9, 132, 227, 0)');
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Fiyat ($)',
+                        data: dataPts,
+                        borderColor: '#0984e3',
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        pointBackgroundColor: colors,
+                        pointRadius: 4,
+                        pointHoverRadius: 8,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: {display: false} },
+                    scales: {
+                        x: { grid: {display:false} },
+                        y: { border: {display:false} }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

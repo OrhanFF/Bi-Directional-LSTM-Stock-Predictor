@@ -1,0 +1,9 @@
+flask
+flask-cors
+pandas
+numpy
+yfinance
+requests
+tensorflow
+scikit-learn
+joblib
